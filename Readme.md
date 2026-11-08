@@ -1,19 +1,25 @@
 [![Kali AI Agent Docker Container](https://img.youtube.com/vi/nvP8HA_LTek/0.jpg)](https://youtu.be/nvP8HA_LTek)
 
-
 # Kali AI Agent Docker Container
 
-This project provides a Docker container for Kali Linux with SSH access, allowing secure remote connections for penetration testing and security research. Additionally, the container includes the ONE terminal-based AI agent installed from [noxgle/one](https://github.com/noxgle/one), providing enhanced AI-assisted interaction within the terminal environment.
+This project provides a Docker container for Kali Linux with SSH access, allowing secure remote connections for penetration testing and security research. The container includes the **ONE** terminal-based AI agent ([noxgle/one](https://github.com/noxgle/one)), providing enhanced AI-assisted interaction within the terminal environment.
 
-## Direct Installation from GHCR
+## Features
 
-For a quick setup without cloning the repository, you can pull and run the pre-built Docker image directly from GitHub Container Registry:
+- **Kali Linux Rolling** — latest security tools pre-installed (nmap, sqlmap, hydra, gobuster, etc.)
+- **ONE AI Agent** — v0.1.131, with headless, TUI, and REPL modes
+- **MCP Web-DeepSearch** — integrated web search capability
+- **SSH Access** — remote connection on port 2222
+- **Persistent Config** — host-mounted `one-config` and `workspace` directories
+- **Privileged Mode** — required for Kali tooling (e.g., network scanning)
+
+## Quick Start (Pre-built Image)
+
+Pull and run the pre-built image directly from GitHub Container Registry:
 
 ```bash
-# Pull the pre-built image
 docker pull ghcr.io/noxgle/kali_ai_agent_docker:main
 
-# Run the container
 docker run -d \
   --name kali-ssh-container \
   --restart unless-stopped \
@@ -22,45 +28,38 @@ docker run -d \
   ghcr.io/noxgle/kali_ai_agent_docker:main
 ```
 
-After running, you can connect to the container via SSH:
+Connect via SSH:
 ```bash
 ssh root@localhost -p 2222
+# Password: 123456
 ```
 
-**Note:** The default SSH password for root is `123456` (for development/testing purposes). For production use, consider changing the password after first login.
+## Local Build & Run
 
-## Cloning the Repository
-
-To get started, clone the repository:
+Clone the repository and build locally:
 
 ```bash
 git clone https://github.com/noxgle/Kali_AI_Agent_Docker.git
 cd Kali_AI_Agent_Docker
+
+# Create config directories (required for volume mounts)
+mkdir -p one-config workspace
+
+# Build and run
+docker-compose up -d --build
 ```
 
-This project uses `docker-compose` to build and run the Docker image. The SSH password for root is set to `123456` by default in the Dockerfile (for development/testing purposes).
-
-**Note:** The default password is `123456`. For production use, consider modifying the password in the Dockerfile or using Docker build secrets for better security.
-
-
-To build the Docker image:
-```bash
-docker-compose build
-```
-
-To run the Docker container:
-```bash
-docker-compose up -d
-```
-
-After running, you can connect to the container via SSH:
+Connect via SSH:
 ```bash
 ssh root@localhost -p 2222
+# Password: 123456
 ```
 
 ## Configuration
 
-ONE uses environment variables for API key configuration. Pass the API key when running the container:
+### API Keys
+
+ONE requires an API key for AI providers. Pass it via environment variables:
 
 ```bash
 # With OpenAI
@@ -93,7 +92,10 @@ docker run -d \
 
 Supported providers: **OpenAI**, **Anthropic**, **Gemini**, **Ollama** (local), **llama.cpp** (local).
 
+### Local Models
+
 For local models (Ollama/llama.cpp), set the URL via environment variable:
+
 ```bash
 # Ollama
 docker run -d -e OLLAMA_BASE_URL=http://host-ip:11434/v1 ...
@@ -102,9 +104,38 @@ docker run -d -e OLLAMA_BASE_URL=http://host-ip:11434/v1 ...
 docker run -d -e LLAMA_CPP_BASE_URL=http://host-ip:8080 ...
 ```
 
+### Persistent Configuration
+
+The container uses host-mounted volumes for persistent configuration:
+
+- `./one-config` → `/root/.config/one` — ONE settings, sessions, skills
+- `./workspace` → `/root/workspace` — working directory
+
+Create these directories before running:
+```bash
+mkdir -p one-config workspace
+```
+
+Configure ONE by editing `one-config/settings.json`:
+```json
+{
+  "tools": { "approval": false },
+  "subagents": { "enabled": false },
+  "mcpServers": {
+    "web-deepsearch": {
+      "command": "/usr/local/bin/web-deepsearch-mcp",
+      "args": [],
+      "enabled": true
+    }
+  },
+  "defaultProvider": "ollama",
+  "defaultModel": "local"
+}
+```
+
 ## Usage Examples
 
-After connecting via SSH, you can use ONE in different modes:
+After connecting via SSH, use ONE in different modes:
 
 ```bash
 # Interactive REPL mode
@@ -121,3 +152,64 @@ one run "fix failing tests" --json
 ```
 
 For more options, run `one --help` or `one --help --mode tui`.
+
+## SSH Details
+
+| Setting | Value |
+|---|---|
+| Username | `root` |
+| Password | `123456` |
+| Port | `22` (mapped to host `2222`) |
+
+```bash
+ssh root@localhost -p 2222
+ssh root@<host-ip> -p 2222
+```
+
+**Note:** The default SSH password `123456` is for development/testing purposes. For production use, consider changing the password after first login.
+
+## Available Kali Tools
+
+The image includes `kali-linux-headless`, which provides tools such as:
+- **nmap** — network discovery and security auditing
+- **sqlmap** — SQL injection testing
+- **hydra** — password cracking
+- **gobuster** — directory/file brute-forcing
+- And many more Kali security tools
+
+## Docker Compose
+
+Full `docker-compose.yml` configuration:
+
+```yaml
+version: '3.8'
+services:
+  kali-ssh:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "2222:22"
+    container_name: kali-ssh-container
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - ./one-config:/root/.config/one
+      - ./workspace:/root/workspace
+    working_dir: /root/workspace
+```
+
+## CI/CD
+
+The project uses GitHub Actions for automated builds and deployments:
+
+- **Build:** On push to `main`, PRs, weekly schedule, and `workflow_dispatch`
+- **Deploy:** Pushes to `ghcr.io/noxgle/kali_ai_agent_docker` with `latest` tag
+- **Release:** On `v*.*.*` tags, creates GitHub release and pushes tagged images
+
+## Gotchas
+
+- **Privileged mode** (`privileged: true`) is required for Kali tooling but increases the attack surface.
+- **No API key** — container starts with a warning if no API key is configured.
+- **Volume permissions** — the entrypoint automatically fixes ownership of mounted volumes to match the host user.
+- **`.gitignore`** — `one-config/` and `workspace/` are ignored to prevent committing local data.
