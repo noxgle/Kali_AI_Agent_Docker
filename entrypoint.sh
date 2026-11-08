@@ -4,6 +4,15 @@ echo "=========================================="
 echo " ONE TERMINAL AGENT ON KALI LINUX       "
 echo "=========================================="
 
+# Fix ownership and permissions of mounted volumes (Docker creates them as root)
+# Detect the actual owner from the host and apply it inside the container
+ONE_OWNER=$(stat -c '%u:%g' /root/.config/one 2>/dev/null)
+WORKSPACE_OWNER=$(stat -c '%u:%g' /root/workspace 2>/dev/null)
+[ -n "$ONE_OWNER" ] && chown -R "$ONE_OWNER" /root/.config/one
+[ -n "$WORKSPACE_OWNER" ] && chown -R "$WORKSPACE_OWNER" /root/workspace
+chmod -R 755 /root/.config/one /root/workspace 2>/dev/null
+find /root/.config/one -type f -exec chmod 644 {} \; 2>/dev/null
+
 # Setup PATH to include one venv bin
 export PATH="/one/.venv/bin:$PATH"
 

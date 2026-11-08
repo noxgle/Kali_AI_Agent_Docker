@@ -9,3 +9,7 @@ services:
     container_name: kali-ssh-container
     restart: unless-stopped
     privileged: true
+    volumes:
+      - ./one-config:/root/.config/one
+      - ./workspace:/root/workspace
+    working_dir: /root/workspace

@@ -49,11 +49,7 @@ RUN git clone https://github.com/noxgle/mcp-web-deepsearch.git /mcp-web-deepsear
     /mcp-web-deepsearch/.venv/bin/pip install --no-cache-dir -r /mcp-web-deepsearch/server/requirements.txt && \
     printf '%s\n' '#!/bin/sh' 'exec /mcp-web-deepsearch/.venv/bin/python /mcp-web-deepsearch/server/mcp_server.py "$@"' \
       > /usr/local/bin/web-deepsearch-mcp && \
-    chmod +x /usr/local/bin/web-deepsearch-mcp && \
-    mkdir -p /root/.config/one && \
-    printf '%s\n' '{' '  "mcpServers": {' '    "web-deepsearch": {' '      "command": "/usr/local/bin/web-deepsearch-mcp",' '      "args": [],' '      "enabled": true' '    }' '  }' '}' \
-      > /root/.config/one/settings.json && \
-    chmod 600 /root/.config/one/settings.json
+    chmod +x /usr/local/bin/web-deepsearch-mcp
 
 
 # Expose port 22 for SSH

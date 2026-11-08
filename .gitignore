@@ -1,3 +1,5 @@
 
 # Playwright MCP local state
 .playwright-mcp/
+one-config/**
+workspace/**
