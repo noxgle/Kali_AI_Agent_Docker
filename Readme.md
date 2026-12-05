@@ -7,7 +7,7 @@ This project provides a Docker container for Kali Linux with SSH access, allowin
 ## Features
 
 - **Kali Linux Rolling** — latest security tools pre-installed (nmap, sqlmap, hydra, gobuster, etc.)
-- **ONE AI Agent** — v0.1.131, with headless, TUI, and REPL modes
+- **ONE AI Agent** — v0.1.162, with headless, TUI, and REPL modes
 - **MCP Web-DeepSearch** — integrated web search capability
 - **SSH Access** — remote connection on port 2222
 - **Persistent Config** — host-mounted `one-config` and `workspace` directories
